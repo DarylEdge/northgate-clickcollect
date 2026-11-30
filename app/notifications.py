@@ -8,7 +8,7 @@ import os
 SMTP_HOST = "smtp.northgate-retail.internal"
 SMTP_PORT = 587
 SMTP_USER = "cc-service"
-SMTP_PASSWORD = "Ng7kPzR2wQvX4mLd"
+SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
 
 _sent = []
 
