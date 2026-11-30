@@ -115,3 +115,5 @@ F-001: push being blocked.
 **Diagnosis.** git uploads every commit, not just your latest files. The secret was still inside the first commit, so GitHub kept seeing it
 
 **Fix.** " git reset --hard origin/add-security " threw away both unpushed commits
+
+**What would have caught it sooner.** The worksheet didnt cover this. It said git rm and a new commit would leave me clean, but the secret was still in an earlier commit
