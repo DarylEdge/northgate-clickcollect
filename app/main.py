@@ -33,6 +33,18 @@ def create_app():
     @app.before_request
     def before_request():
         return _apply_chaos()
+    
+    @app.get("/health")
+    def health():
+        try:
+            db.query_one("SELECT 1 AS ok")
+        except Exception:
+            return jsonify(
+                {"status": "unhealthy", "checks": {"database": "fail"}}
+            ), 503
+        return jsonify(
+            {"status": "ok", "checks": {"database": "ok"}}
+        ), 200
 
     @app.get("/")
     def index():
