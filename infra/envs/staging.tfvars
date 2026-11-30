@@ -3,5 +3,5 @@
 environment        = "staging"
 app_host_port      = 8081
 app_instance_count = 1
-app_memory_mb      = 256
+app_memory_mb      = 512
 db_memory_mb       = 256
