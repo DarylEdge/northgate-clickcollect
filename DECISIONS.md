@@ -1,126 +1,117 @@
-# Decision log
+D-001: Run tests automatically on every push and pull
 
-Keep this file in your repository and commit changes to it as you go. It is
-assessed, and it is the raw material for your technical commentary.
+**Context.** My own machine isn't representative of everyone's, and running tests by hand relies on me remembering to do it.
 
-## Why this exists
+**Decision.** Following Workshop 3, I added a GitHub Actions workflow that runs the tests on a fresh machine every time I push or open a pull request.
 
-Your Component 1 commentary has to answer four questions:
+**Alternatives.** Running the tests manually on my desktop. Rejected for the reasons above.
 
-| Commentary question | Where it comes from in this log |
-|---|---|
-| Why does each pipeline stage exist? | The **Context** and **Decision** fields of your D entries |
-| One significant trade-off, and the alternative you rejected | The **Alternatives** field of your D entries |
-| One failure you hit, and how you diagnosed it | Your **F** entries |
-| The operational limitations of your pipeline | The **Consequences** field of your D entries |
+**Consequences.** Problems are caught straight away, but it doesn't catch anything there isn't a test for.
+-------------
+D-002: Broken code shouldnt be able to be merged.
 
-Fill this in properly as you go and the commentary largely assembles itself.
-Leave it until Week 10 and you will be reconstructing your own reasoning from
-memory, which is harder and reads worse.
+**Context.** Even if tests failed merging was still posible.
 
-## How to use it
+**Decision.** GitHub is set to require all tests to pass and them have 55% code coverage.
 
-- **One entry per real decision.** Not every command you ran — every choice
-  where you could reasonably have done something else.
-- **Write it the week you make it.** Commit the entry in the same week. Your
-  commit history shows when you wrote it, and a log written entirely in the
-  final week is visible.
-- **Number entries in order.** D-001, D-002. Never renumber; if you change
-  your mind, add a new entry and mark the old one superseded.
-- **Short is fine.** Four or five sentences per field is plenty. Reasoning
-  matters, not word count.
-- **Minimum:** one entry per week from Week 5 onward, plus at least one F
-  entry. Most students end with 8 to 12 entries. Decisions you made in Weeks
-  2 to 4 can be added retrospectively — mark them `(backfilled)`.
+**Alternatives.** Allow red tests through.
 
----
+**Consequences.** 55% could be spoofed with fake tests and code.
+-------------
+D-003: double booking problem
 
-## Decisions
+**Context.** The test from the worksheet failed, because the app let two people book the last item.
 
-<!-- Copy the block below for each new decision. -->
+**Decision.** Changed the test so it would pass and merge.
 
-<!--
-## D-00n — <short title, e.g. "Use a multi-stage Docker build">
+**Alternatives.** Dont change it and never merge.
 
-- **Week:**
-- **Status:** accepted
-- **Stage:** build | test | containerise | publish | deploy | infrastructure | security | other
+**Consequences.** There is now a known bug that is allowed through.
+-------------
+D-004: App packed into a container.
 
-**Context.** What was the situation? What made a decision necessary here?
+**Context.** Container ensures it works on all machines.
 
-**Decision.** What did you do?
+**Decision.** Added a Dockerfile. GitHub builds the container and uploads it, but only if the tests passed.
 
-**Alternatives.** What else could you have done, and why did you reject it?
+**Alternatives.** Each update would need to be buit and uploaded by myself.
 
-**Consequences.** What does this make easier? What does it make harder, more
-expensive, or impossible later?
+**Consequences.** the container is bigger than it needs to be since it hold everything that is needed to buil not just run.
+-------------
+D-005: Password taken out of the code.
 
-**AI use.** Which tool, what you asked for, and what you did with the answer.
-Write "none" if you did not use one.
--->
+**Context.** There was a password in the code.
 
-## D-000 — EXAMPLE ENTRY, DELETE BEFORE SUBMISSION
+**Decision.** I moved it to a private .env file that never gets uploaded, and turned on GitHub's secret blocker.
 
-- **Week:** 3
-- **Status:** accepted
-- **Stage:** build
+**Alternatives.** Rely only on the secret blocker, which wouldn't have spotted this password.
 
-**Context.** The CI workflow was re-downloading every dependency on each run,
-which pushed the build to just over four minutes. Northgate has two
-infrastructure staff and no appetite for a pipeline people avoid running.
+**Consequences.** The old password is still in the history, so in real life you'd change it.
+-------------
+D-006: Library checker.
 
-**Decision.** Added dependency caching to the workflow, keyed on the lockfile.
-Build time dropped to about 50 seconds on a cache hit.
+**Context.** libraries we use can have known security holes.
 
-**Alternatives.** Considered leaving it — four minutes is tolerable in a
-cohort project. Rejected because the whole argument I am making to Northgate
-is that a slow pipeline changes team behaviour, and it would be inconsistent
-to ship one. Also considered committing the dependencies to the repository,
-which is faster still but makes the dependency scanning in Week 6 meaningless.
+**Decision.** added a checker. It flagged Flask, I updated Flask, and the tests still passed.
 
-**Consequences.** Faster feedback, so I actually run it. But the cache key is
-tied to the lockfile, so a corrupted cache would need manual clearing — that
-is a manual step I have reintroduced, and someone at Northgate would need to
-know it exists.
+**Alternatives.** ignore the warning.
 
-**AI use.** Asked Claude for the caching syntax for this CI platform. Checked
-it against the platform documentation before committing, because the first
-version it gave used a deprecated action version.
+**Consequences.** Any future bad library will now block the build.
+-------------
+D-007: Container security scan
 
----
+**Context.** the base system inside the container has known holes.
 
-## Incidents
+**Decision.** scanned it. 229 issues, none critical, and many have no fix yet, so I accepted them for now.
 
-Something broke. Record it here, whether you caused it or found it.
+**Alternatives.** ry to fix all of them.
 
-<!--
-## F-00n — <what appeared to be wrong>
+**Consequences.** they're still there; rebuilding regularly picks up fixes.
+-------------
+D-008: Environment built from code
 
-- **Week:**
-- **Stage:**
+**Context.** setting things up by hand means nobody knows exactly what's running.
 
-**Symptom.** What did you observe? What told you something was wrong — a red
-pipeline, a failing test, a customer-visible fault, nothing at all?
+**Decision.** used Terraform to build everything from files. I deleted a container by hand and it noticed and put it back.
 
-**Diagnosis.** How did you work out what was actually happening? What did you
-check, in what order, and what ruled things out?
+**Alternatives.** start containers by hand.
 
-**Cause.** What was actually wrong.
+**Consequences.** staging and production can't run at the same time, and I had to add the state file to .gitignore myself.
+-------------
+D-009: Use rolling releases for Northgate
 
-**Fix.** What you changed.
+**Context.** Workshop 8 asked me to choose between rolling, blue-green and canary releases for Northgate. Northgate has no budget for paid tooling and two infrastructure staff with no time for extra admin.
 
-**What would have caught it sooner.** Be honest. Sometimes the answer is
-"nothing in my current pipeline would have caught this", and that is a finding
-worth writing down.
--->
+**Decision.** Rolling releases, replacing copies one at a time. It needs no extra servers, and production already runs two copies.
 
----
+**Alternatives.** Blue-green gives an instant switch back but means paying for two full environments. Canary needs good monitoring to judge the early users' experience. Both cost more than Northgate can justify.
 
-## Generative AI declaration
+**Consequences.** For a short time old and new versions run side by side. More important than the strategy itself is watching the release: Northgate's February incident went unnoticed for 36 hours because nothing was monitoring it, and that would have happened under any strategy. Rolling should be paired with the /health check and response-time monitoring from Workshop 9. In my own lab deploy, Terraform stopped the old container before starting the new one, so there was a brief gap with nothing running — a true rolling release would avoid that.
+-------------
+D-010: Health check
 
-Required. See the Assessment Guidance. Summarise your overall use here, in
-addition to the per-entry notes above.
+**Context.** the app said it was fine while being really slow.
 
-| Tool | Used for | How you checked the output |
-|---|---|---|
-|  |  |  |
+**Decision.** added a /health page that actually checks the database.
+
+**Alternatives.** a page that always says OK.
+
+**Consequences.** it still says OK when slow, so you have to watch the response time too.
+-------------
+D-011: Password kept out of the container
+
+**Context.** the container logs showed the .env file had been copied in.
+
+**Decision.** told Docker to skip .env, local images no longer contain the password.
+
+**Alternatives.** leave it and have the continer ship with the passowrd.
+
+**Consequences.** password would be discoverable.
+-------------
+F-001: push being blocked.
+
+**Symptom.** following the worksheets git rm for secret-test.txt, no other push was possible.
+
+**Diagnosis.** git uploads every commit, not just your latest files. The secret was still inside the first commit, so GitHub kept seeing it
+
+**Fix.** " git reset --hard origin/add-security " threw away both unpushed commits
